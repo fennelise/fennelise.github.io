@@ -60,11 +60,17 @@ async function vrc(env, path) {
   if (!r.ok) throw new Error("VRChat a répondu " + r.status);
   return r.json();
 }
+
+// Renvoie statut + bio du compte (le code peut être dans l'un ou l'autre)
 async function getBio(env, name) {
   const list = await vrc(env, `/users?search=${encodeURIComponent(name)}&n=20`);
   const hit = list.find((u) => u.displayName.toLowerCase() === name.toLowerCase());
   if (!hit) return null;
-  return (await vrc(env, `/users/${hit.id}`)).bio || "";
+  let bio = "";
+  try {
+    bio = (await vrc(env, `/users/${hit.id}`)).bio || "";
+  } catch {}
+  return (hit.statusDescription || "") + "\n" + bio;
 }
 
 // ---------- routes ----------
@@ -84,14 +90,15 @@ export default {
         return json({ code, token, pseudo: vip });
       }
 
-      // 2. vérifier la bio VRChat
+      // 2. vérifier le statut / la bio VRChat
       if (path === "/verify" && req.method === "POST") {
         const { token } = await req.json();
         const c = await check(env, token, "c");
         if (!c) return json({ error: "Code expiré, recommence." }, 400);
-        const bio = await getBio(env, c.p);
-        if (bio === null) return json({ error: "Compte VRChat introuvable." }, 404);
-        if (!bio.includes(c.code)) return json({ error: "Code absent de ta bio. Enregistre ta bio puis réessaie." }, 403);
+        const text = await getBio(env, c.p);
+        if (text === null) return json({ error: "Compte VRChat introuvable." }, 404);
+        if (!text.includes(c.code))
+          return json({ error: "Code absent de ton statut ou de ta bio. Enregistre puis réessaie." }, 403);
         const session = await sign(env, { t: "s", p: c.p, exp: Date.now() + 30 * 60e3 });
         return json({ session, pseudo: c.p });
       }

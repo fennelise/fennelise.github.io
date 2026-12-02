@@ -76,9 +76,9 @@
     </div>
 
     <div id="s2" class="hide">
-      <p class="hint">Colle ce code dans ta bio VRChat (vrchat.com/home, Profil, Bio), enregistre, puis clique sur Vérifier.</p>
+      <p class="hint">Colle ce code dans ton statut VRChat (il tient largement dans les 32 caractères) ou dans ta bio, enregistre, puis clique sur Vérifier.</p>
       <div class="code" id="codeBox"></div><br>
-      <button onclick="verify()">Vérifier ma bio</button>
+      <button onclick="verify()">Vérifier mon code</button>
     </div>
 
     <div id="s3" class="hide">
@@ -206,7 +206,7 @@ async function startChallenge() {
 }
 
 async function verify() {
-  say('Lecture de ta bio VRChat...');
+  say('Lecture de ton statut VRChat...');
   try {
     const d = await api('/verify', post({ token: challenge }));
     session = d.session;
