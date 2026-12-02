@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OXYGEN Club — VRChat VIP</title>
+<style>
+  body { background:#06080f; color:#fff; font-family:sans-serif; margin:0; padding:30px 15px; display:flex; flex-direction:column; align-items:center; }
+  h1 { color:#1fd1f9; letter-spacing:2px; margin-bottom:5px; text-align:center; }
+  .sub { color:#94a3b8; font-size:0.85rem; margin-bottom:20px; }
+  .box { width:100%; max-width:650px; background:#0f1322; border:1px solid #1e293b; border-radius:14px; padding:20px; }
+  .top { display:flex; justify-content:space-between; background:#090d16; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.9rem; }
+  .gold { color:#f59e0b; font-weight:bold; }
+  input { width:100%; box-sizing:border-box; padding:11px; border-radius:8px; border:1px solid #334155; background:#06080f; color:#fff; margin-bottom:16px; }
+  .row { display:flex; justify-content:space-between; align-items:center; background:#151b2e; border-left:4px solid #f59e0b; padding:10px 14px; border-radius:6px; margin-bottom:8px; }
+  .row.ok { border-left-color:#10b981; background:#0d2622; }
+  .tag { background:#f59e0b22; color:#f59e0b; font-size:0.7rem; font-weight:bold; padding:2px 7px; border-radius:4px; margin-right:8px; }
+  .row.ok .tag { background:#10b98133; color:#10b981; }
+  button { background:#1e293b; color:#fff; border:1px solid #334155; padding:5px 10px; border-radius:5px; cursor:pointer; margin-left:6px; }
+  button.on { background:#10b981; color:#000; border-color:#10b981; font-weight:bold; }
+  .foot { display:flex; justify-content:space-between; align-items:center; margin-top:16px; font-size:0.8rem; color:#64748b; }
+</style>
+</head>
+<body>
+
+<h1>OXYGEN CLUB VIP</h1>
+<div class="sub">VRChat World Whitelist</div>
+
+<div class="box">
+  <div class="top">
+    <span>Total VIP : <span class="gold" id="tot">0</span></span>
+    <span>Présents : <span class="gold" id="pres">0</span></span>
+    <span id="sync">Chargement...</span>
+  </div>
+  <input type="text" id="q" placeholder="Rechercher un pseudo VRChat...">
+  <div id="list"></div>
+  <div class="foot">
+    <span>Sync auto : VIP/VIP.txt</span>
+    <button onclick="resetAll()">Réinitialiser</button>
+  </div>
+</div>
+
+<script>
+let pseudos = [];
+let present = JSON.parse(localStorage.getItem('vrc_vip') || '{}');
+
+async function loadVips() {
+  try {
+    const r = await fetch('VIP/VIP.txt?t=' + Date.now());
+    if (!r.ok) throw new Error();
+    const txt = await r.text();
+    pseudos = txt.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('//'));
+    render();
+    document.getElementById('sync').textContent = 'Sync OK';
+  } catch {
+    document.getElementById('list').innerHTML = '<p style="color:#f87171">Erreur lecture VIP/VIP.txt</p>';
+  }
+}
+
+function render() {
+  const list = document.getElementById('list');
+  const filter = document.getElementById('q').value.toLowerCase();
+  list.innerHTML = '';
+  let pCount = 0;
+  pseudos.forEach(p => { if (present[p]) pCount++; });
+  document.getElementById('tot').textContent = pseudos.length;
+  document.getElementById('pres').textContent = pCount;
+
+  pseudos.filter(p => p.toLowerCase().includes(filter)).forEach(p => {
+    const isOk = !!present[p];
+    const div = document.createElement('div');
+    div.className = 'row' + (isOk ? ' ok' : '');
+
+    const left = document.createElement('div');
+    left.innerHTML = `<span class="tag">VIP</span><b>${p}</b>`;
+
+    const right = document.createElement('div');
+    const bCopy = document.createElement('button');
+    bCopy.textContent = 'Copier';
+    bCopy.onclick = () => { navigator.clipboard.writeText(p); bCopy.textContent = 'Copié !'; setTimeout(() => bCopy.textContent = 'Copier', 1000); };
+
+    const bCheck = document.createElement('button');
+    bCheck.className = isOk ? 'on' : '';
+    bCheck.textContent = isOk ? 'Présent ✓' : 'Marquer';
+    bCheck.onclick = () => { isOk ? delete present[p] : present[p] = true; localStorage.setItem('vrc_vip', JSON.stringify(present)); render(); };
+
+    right.append(bCopy, bCheck);
+    div.append(left, right);
+    list.appendChild(div);
+  });
+}
+
+function resetAll() {
+  if (confirm('Réinitialiser les présences ?')) {
+    present = {};
+    localStorage.removeItem('vrc_vip');
+    render();
+  }
+}
+
+document.getElementById('q').addEventListener('input', render);
+loadVips();
+setInterval(loadVips, 30000);
+</script>
+
+</body>
+</html>
