@@ -8,17 +8,33 @@
   body { background:#06080f; color:#fff; font-family:sans-serif; margin:0; padding:30px 15px; display:flex; flex-direction:column; align-items:center; }
   h1 { color:#1fd1f9; letter-spacing:2px; margin-bottom:5px; text-align:center; }
   .sub { color:#94a3b8; font-size:0.85rem; margin-bottom:20px; }
+  .nav { display:flex; gap:8px; margin-bottom:16px; }
+  .nav button { margin:0; padding:8px 18px; }
+  .nav button.on { background:#1fd1f9; color:#000; border-color:#1fd1f9; }
   .box { width:100%; max-width:650px; background:#0f1322; border:1px solid #1e293b; border-radius:14px; padding:20px; }
   .top { display:flex; justify-content:space-between; background:#090d16; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.9rem; }
   .gold { color:#f59e0b; font-weight:bold; }
-  input { width:100%; box-sizing:border-box; padding:11px; border-radius:8px; border:1px solid #334155; background:#06080f; color:#fff; margin-bottom:16px; }
+  input[type=text] { width:100%; box-sizing:border-box; padding:11px; border-radius:8px; border:1px solid #334155; background:#06080f; color:#fff; margin-bottom:16px; }
   .row { display:flex; justify-content:space-between; align-items:center; background:#151b2e; border-left:4px solid #f59e0b; padding:10px 14px; border-radius:6px; margin-bottom:8px; }
   .row.ok { border-left-color:#10b981; background:#0d2622; }
   .tag { background:#f59e0b22; color:#f59e0b; font-size:0.7rem; font-weight:bold; padding:2px 7px; border-radius:4px; margin-right:8px; }
   .row.ok .tag { background:#10b98133; color:#10b981; }
   button { background:#1e293b; color:#fff; border:1px solid #334155; padding:5px 10px; border-radius:5px; cursor:pointer; margin-left:6px; }
   button.on { background:#10b981; color:#000; border-color:#10b981; font-weight:bold; }
+  button:focus-visible, input:focus-visible { outline:2px solid #1fd1f9; outline-offset:2px; }
   .foot { display:flex; justify-content:space-between; align-items:center; margin-top:16px; font-size:0.8rem; color:#64748b; }
+  .hide { display:none !important; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-bottom:20px; }
+  .card { background:#151b2e; border-radius:8px; overflow:hidden; }
+  .card img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+  .card p { margin:0; padding:8px 10px; font-size:0.85rem; }
+  .send { background:#090d16; border-radius:8px; padding:14px; }
+  .send h3 { margin:0 0 10px; font-size:1rem; }
+  .code { display:inline-block; background:#06080f; border:1px dashed #1fd1f9; color:#1fd1f9; font-size:1.3rem; font-weight:bold; padding:8px 14px; border-radius:6px; margin:8px 0; letter-spacing:2px; }
+  .hint { color:#94a3b8; font-size:0.85rem; line-height:1.5; margin:6px 0; }
+  .msg { margin-top:10px; font-size:0.9rem; min-height:1.2em; }
+  .msg.err { color:#f87171; } .msg.good { color:#10b981; }
+  input[type=file] { color:#94a3b8; margin:8px 0; max-width:100%; }
 </style>
 </head>
 <body>
@@ -26,7 +42,13 @@
 <h1>OXYGEN CLUB VIP</h1>
 <div class="sub">VRChat World Whitelist</div>
 
-<div class="box">
+<div class="nav">
+  <button id="navList" class="on" onclick="show('list')">Liste VIP</button>
+  <button id="navGal" onclick="show('gal')">Galerie</button>
+</div>
+
+<!-- LISTE VIP -->
+<div class="box" id="viewList">
   <div class="top">
     <span>Total VIP : <span class="gold" id="tot">0</span></span>
     <span>Présents : <span class="gold" id="pres">0</span></span>
@@ -40,7 +62,51 @@
   </div>
 </div>
 
+<!-- GALERIE -->
+<div class="box hide" id="viewGal">
+  <div class="grid" id="grid">Chargement...</div>
+
+  <div class="send">
+    <h3>Ajouter ma photo</h3>
+
+    <div id="s1">
+      <p class="hint">Entre ton pseudo VRChat exact (celui de la liste VIP). Tu ne tapes jamais ton mot de passe ici.</p>
+      <input type="text" id="gp" placeholder="Ton pseudo VRChat">
+      <button onclick="startChallenge()">Recevoir mon code</button>
+    </div>
+
+    <div id="s2" class="hide">
+      <p class="hint">Colle ce code dans ta bio VRChat (vrchat.com/home, Profil, Bio), enregistre, puis clique sur Vérifier.</p>
+      <div class="code" id="codeBox"></div><br>
+      <button onclick="verify()">Vérifier ma bio</button>
+    </div>
+
+    <div id="s3" class="hide">
+      <p class="hint">Connecté en tant que <b id="who"></b>. 1 photo max : une nouvelle photo remplace l'ancienne (PNG, JPG ou WEBP, 4 Mo max).</p>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp"><br>
+      <button class="on" onclick="upload()">Envoyer</button>
+      <button onclick="removeMine()">Supprimer ma photo</button>
+    </div>
+
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+</div>
+
 <script>
+const API = "https://oxygen-vip-api.oxygenclub.workers.dev";
+
+const $ = id => document.getElementById(id);
+
+/* ---------- Navigation ---------- */
+function show(v) {
+  $('viewList').classList.toggle('hide', v !== 'list');
+  $('viewGal').classList.toggle('hide', v !== 'gal');
+  $('navList').classList.toggle('on', v === 'list');
+  $('navGal').classList.toggle('on', v === 'gal');
+  if (v === 'gal') loadGallery();
+}
+
+/* ---------- Liste VIP ---------- */
 let pseudos = [];
 let present = JSON.parse(localStorage.getItem('vrc_vip') || '{}');
 
@@ -51,20 +117,20 @@ async function loadVips() {
     const txt = await r.text();
     pseudos = txt.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('//'));
     render();
-    document.getElementById('sync').textContent = 'Sync OK';
+    $('sync').textContent = 'Sync OK';
   } catch {
-    document.getElementById('list').innerHTML = '<p style="color:#f87171">Erreur lecture VIP/VIP.txt</p>';
+    $('list').innerHTML = '<p style="color:#f87171">Erreur lecture VIP/VIP.txt</p>';
   }
 }
 
 function render() {
-  const list = document.getElementById('list');
-  const filter = document.getElementById('q').value.toLowerCase();
+  const list = $('list');
+  const filter = $('q').value.toLowerCase();
   list.innerHTML = '';
   let pCount = 0;
   pseudos.forEach(p => { if (present[p]) pCount++; });
-  document.getElementById('tot').textContent = pseudos.length;
-  document.getElementById('pres').textContent = pCount;
+  $('tot').textContent = pseudos.length;
+  $('pres').textContent = pCount;
 
   pseudos.filter(p => p.toLowerCase().includes(filter)).forEach(p => {
     const isOk = !!present[p];
@@ -98,7 +164,77 @@ function resetAll() {
   }
 }
 
-document.getElementById('q').addEventListener('input', render);
+/* ---------- Galerie ---------- */
+let challenge = null, session = null;
+
+function say(text, type) { const m = $('msg'); m.textContent = text || ''; m.className = 'msg ' + (type || ''); }
+function step(n) { ['s1', 's2', 's3'].forEach((s, i) => $(s).classList.toggle('hide', i !== n - 1)); }
+
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Erreur réseau');
+  return d;
+}
+const post = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+async function loadGallery() {
+  const g = $('grid');
+  try {
+    const d = await api('/gallery');
+    g.innerHTML = '';
+    if (!d.items.length) { g.textContent = "Aucune photo pour l'instant."; return; }
+    d.items.forEach(it => {
+      const c = document.createElement('div'); c.className = 'card';
+      const img = document.createElement('img'); img.src = it.url; img.alt = 'Photo de ' + it.pseudo; img.loading = 'lazy';
+      const p = document.createElement('p'); p.textContent = it.pseudo;
+      c.append(img, p); g.appendChild(c);
+    });
+  } catch { g.textContent = 'Galerie indisponible.'; }
+}
+
+async function startChallenge() {
+  const pseudo = $('gp').value.trim();
+  if (!pseudo) return say('Entre ton pseudo.', 'err');
+  say('Vérification de la liste VIP...');
+  try {
+    const d = await api('/challenge', post({ pseudo }));
+    challenge = d.token;
+    $('codeBox').textContent = d.code;
+    step(2); say('Le code est valable 10 minutes.');
+  } catch (e) { say(e.message, 'err'); }
+}
+
+async function verify() {
+  say('Lecture de ta bio VRChat...');
+  try {
+    const d = await api('/verify', post({ token: challenge }));
+    session = d.session;
+    $('who').textContent = d.pseudo;
+    step(3); say('Compte vérifié. Tu peux envoyer ta photo (session de 30 minutes).', 'good');
+  } catch (e) { say(e.message, 'err'); }
+}
+
+async function upload() {
+  const f = $('file').files[0];
+  if (!f) return say('Choisis une image.', 'err');
+  const fd = new FormData(); fd.append('file', f);
+  say('Envoi en cours...');
+  try {
+    await api('/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + session }, body: fd });
+    say('Photo envoyée !', 'good'); $('file').value = ''; loadGallery();
+  } catch (e) { say(e.message, 'err'); }
+}
+
+async function removeMine() {
+  if (!confirm('Supprimer ta photo ?')) return;
+  try {
+    await api('/upload', { method: 'DELETE', headers: { Authorization: 'Bearer ' + session } });
+    say('Photo supprimée.', 'good'); loadGallery();
+  } catch (e) { say(e.message, 'err'); }
+}
+
+$('q').addEventListener('input', render);
 loadVips();
 setInterval(loadVips, 30000);
 </script>
